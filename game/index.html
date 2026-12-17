@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>書店 — 英文單字連連看</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #2b5876, #4e4376);
+      color: #ffffff;
+      font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    h1 {
+      font-size: 28px;
+      margin-bottom: 8px;
+      color: #ffd166;
+    }
+    p.desc {
+      margin-bottom: 24px;
+      opacity: 0.92;
+      text-align: center;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px 40px;
+      width: 100%;
+      max-width: 520px;
+    }
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      text-align: center;
+      font-size: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s, border-color 0.2s;
+    }
+    .card:hover { transform: scale(1.03); }
+    .card.selected {
+      background: #ffd166;
+      color: #1f1b2e;
+      border-color: #ffffff;
+    }
+    .card.matched {
+      background: #52b788;
+      color: #ffffff;
+      border-color: #b7e4c7;
+      pointer-events: none;
+      opacity: 0.88;
+    }
+    .card.wrong {
+      background: #e63946;
+      border-color: #ffb3ba;
+    }
+    #status {
+      margin-top: 24px;
+      font-size: 20px;
+      font-weight: bold;
+      color: #ffd166;
+    }
+  </style>
+</head>
+<body>
+  <h1>書店英文單字連連看</h1>
+  <p class="desc">先點左邊的英文單字，再點右邊對應的中文意思！</p>
+
+  <div class="board">
+    <div class="col" id="en-col"></div>
+    <div class="col" id="zh-col"></div>
+  </div>
+
+  <div id="status">進度：0 / 3</div>
+
+  <script>
+    // 英文單字與中文配對題庫
+    const wordPairs = [
+      { id: 1, en: "Apple", zh: "蘋果" },
+      { id: 2, en: "Book", zh: "書本" },
+      { id: 3, en: "Cat", zh: "貓咪" },
+    ];
+
+    const enCol = document.getElementById("en-col");
+    const zhCol = document.getElementById("zh-col");
+    const statusEl = document.getElementById("status");
+
+    let selectedCard = null;
+    let matchedCount = 0;
+
+    function shuffleList(items) {
+      return [...items].sort(() => Math.random() - 0.5);
+    }
+
+    // 渲染左側英文卡片
+    shuffleList(wordPairs).forEach((pair) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.textContent = pair.en;
+      card.dataset.id = pair.id;
+      card.addEventListener("click", () => {
+        if (card.classList.contains("matched")) return;
+        document.querySelectorAll("#en-col .card").forEach((el) => el.classList.remove("selected"));
+        card.classList.add("selected");
+        selectedCard = card;
+      });
+      enCol.appendChild(card);
+    });
+
+    // 渲染右側中文卡片
+    shuffleList(wordPairs).forEach((pair) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.textContent = pair.zh;
+      card.dataset.id = pair.id;
+      card.addEventListener("click", () => {
+        if (!selectedCard || card.classList.contains("matched")) return;
+
+        if (selectedCard.dataset.id === card.dataset.id) {
+          selectedCard.classList.remove("selected");
+          selectedCard.classList.add("matched");
+          card.classList.add("matched");
+          selectedCard = null;
+          matchedCount += 1;
+          statusEl.textContent = `進度：${matchedCount} / ${wordPairs.length}`;
+
+          if (matchedCount === wordPairs.length) {
+            statusEl.textContent = "全部配對完成！準備回到小鎮...";
+            setTimeout(() => {
+              window.parent.postMessage(
+                { type: "game-cleared", score: matchedCount, total: wordPairs.length },
+                "*"
+              );
+            }, 900);
+          }
+        } else {
+          card.classList.add("wrong");
+          setTimeout(() => card.classList.remove("wrong"), 400);
+        }
+      });
+      zhCol.appendChild(card);
+    });
+  </script>
+</body>
+</html>
